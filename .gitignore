@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+dist-server/
+INTERVIEW_BUG_LOG.md
+*.log
+*.tsbuildinfo
+.DS_Store

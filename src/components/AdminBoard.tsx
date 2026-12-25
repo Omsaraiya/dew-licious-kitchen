@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, ChefHat, Clock3, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { getAdminOrders, getProducts, updateAvailability, updateOrderStatus } from "../services/api";
+import type { AdminOrder, OrderStatus, Product } from "../types";
+import { formatPrice, formatTime } from "../utils/format";
+import { Button } from "./Button";
+import type { ToastMessage } from "./Toast";
+
+const columns: { status: OrderStatus; title: string; next?: OrderStatus }[] = [
+  { status: "RECEIVED", title: "New orders", next: "PREPARING" },
+  { status: "PREPARING", title: "Preparing", next: "DISPATCHED" },
+  { status: "DISPATCHED", title: "Out for delivery", next: "DELIVERED" },
+  { status: "DELIVERED", title: "Completed" },
+  { status: "CANCELLED", title: "Cancelled" }
+];
+
+export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => void }) {
+  const [key, setKey] = useState(() => sessionStorage.getItem("dew-admin-key") ?? "");
+  const [keyInput, setKeyInput] = useState(key);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
+  const [busyProductIds, setBusyProductIds] = useState<Set<string>>(() => new Set());
+
+  const loadDashboard = useCallback(async (adminKey: string) => {
+    setLoading(true);
+    try {
+      const [nextOrders, nextProducts] = await Promise.all([getAdminOrders(adminKey), getProducts()]);
+      setOrders(nextOrders);
+      setProducts(nextProducts);
+      sessionStorage.setItem("dew-admin-key", adminKey);
+      setKey(adminKey);
+    } catch (error) {
+      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't load the kitchen dashboard." });
+      sessionStorage.removeItem("dew-admin-key");
+      setKey("");
+    } finally {
+      setLoading(false);
+    }
+  }, [setToast]);
+
+  useEffect(() => {
+    if (key) void loadDashboard(key);
+  }, [key, loadDashboard]);
+
+  useEffect(() => {
+    if (!key) return;
+    const intervalId = window.setInterval(() => {
+      void getAdminOrders(key)
+        .then(setOrders)
+        .catch((error: unknown) => {
+          setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't refresh orders." });
+        });
+    }, 30_000);
+    return () => window.clearInterval(intervalId);
+  }, [key, setToast]);
+
+  async function changeStatus(order: AdminOrder, status: OrderStatus) {
+    setBusyOrderIds((current) => new Set(current).add(order.id));
+    try {
+      const updated = await updateOrderStatus(key, order.id, status);
+      setOrders((current) => current.map((item) => item.id === order.id ? { ...item, status: updated.status } : item));
+      setToast({ type: "success", text: `Order for ${order.customerName} moved to ${status.toLowerCase()}.` });
+    } catch (error) {
+      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't update the order." });
+    } finally {
+      setBusyOrderIds((current) => {
+        const next = new Set(current);
+        next.delete(order.id);
+        return next;
+      });
+    }
+  }
+
+  async function changeAvailability(product: Product) {
+    setBusyProductIds((current) => new Set(current).add(product.id));
+    try {
+      const updated = await updateAvailability(key, product.id, !product.isAvailable);
+      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, isAvailable: updated.isAvailable } : item));
+      setToast({ type: "success", text: `${product.name} marked ${updated.isAvailable ? "in stock" : "sold out"}.` });
+    } catch (error) {
+      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't update menu availability." });
+    } finally {
+      setBusyProductIds((current) => {
+        const next = new Set(current);
+        next.delete(product.id);
+        return next;
+      });
+    }
+  }
+
+  function signOut() {
+    sessionStorage.removeItem("dew-admin-key");
+    setKey("");
+    setKeyInput("");
+  }
+
+  return (
+    <div className="admin-page">
+      <header className="admin-header">
+        <Link to="/" className="brand brand-dark"><span className="brand-mark">d.</span><span>Dew-licious <small>KITCHEN</small></span></Link>
+        <div className="admin-header-actions">
+          {key && <Button variant="quiet" size="small" onClick={() => void loadDashboard(key)} disabled={loading}><RefreshCw size={15} /><span className="admin-action-label">Refresh</span></Button>}
+          {key && <Button variant="quiet" size="small" onClick={signOut}><LogOut size={15} /><span className="admin-action-label">Sign out</span></Button>}
+          <span className="admin-badge"><ShieldCheck size={15} /> Kitchen admin</span>
+        </div>
+      </header>
+      <main className="admin-main">
+        <div className="admin-title-row">
+          <div><p className="eyebrow">Behind the counter</p><h1>Kitchen dashboard</h1></div>
+          <div className="live-status" role="status" aria-label="Orders refresh every 30 seconds"><span /><span className="live-label">Orders refresh every 30 sec</span></div>
+        </div>
+        {!key ? (
+          <form className="admin-login" onSubmit={(event) => { event.preventDefault(); setKey(keyInput.trim()); }}>
+            <div className="login-icon"><ChefHat /></div>
+            <h2>Welcome to the kitchen</h2>
+            <p>Enter your admin key to view orders and update the menu.</p>
+            <label htmlFor="admin-key">Admin key</label>
+            <input id="admin-key" type="password" autoComplete="current-password" required value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+            <Button type="submit" disabled={loading}>{loading ? "Checking..." : "Open dashboard"}</Button>
+          </form>
+        ) : (
+          <>
+            <section className="menu-stock">
+              <div className="stock-heading"><div><h2>Menu availability</h2><p>Toggle dishes as they sell out or come back in.</p></div><span className="stock-count">{products.filter((item) => item.isAvailable).length} available</span></div>
+              <div className="stock-list">
+                {products.map((product) => (
+                  <div className="stock-row" key={product.id}>
+                    <span className={`food-indicator ${product.isVegetarian ? "food-veg" : "food-nonveg"}`}><span /></span>
+                    <div className="stock-product"><strong>{product.name}</strong><span>{formatPrice(product.priceCents)}</span></div>
+                    <button
+                      type="button"
+                      className={`stock-toggle ${product.isAvailable ? "in-stock" : "sold-stock"}`}
+                      onClick={() => void changeAvailability(product)}
+                      disabled={busyProductIds.has(product.id)}
+                      aria-label={`Mark ${product.name} ${product.isAvailable ? "sold out" : "in stock"}`}
+                    >
+                      <span />{product.isAvailable ? "In stock" : "Sold out"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="orders-section">
+              <div className="orders-heading"><div><h2>Order flow</h2><p>Keep every order moving with a tap.</p></div><span className="orders-total"><Clock3 size={15} /> {orders.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status)).length} active</span></div>
+              <div className="kanban">
+                {columns.map((column) => {
+                  const columnOrders = orders.filter((order) => order.status === column.status);
+                  return (
+                    <section className="kanban-column" key={column.status}>
+                      <div className="kanban-column-heading"><h3>{column.title}</h3><span>{columnOrders.length}</span></div>
+                      <div className="order-list">
+                        {columnOrders.map((order) => (
+                          <article className="order-card" key={order.id}>
+                            <div className="order-card-top"><span>#{order.id.slice(-6).toUpperCase()}</span>                            <time dateTime={order.createdAt}>{formatTime(order.createdAt)}</time></div>
+                            <h4>{order.customerName}</h4>
+                            <a className="order-phone" href={`https://wa.me/${order.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">{order.phone}</a>
+                            <p className="order-address">{order.address}</p>
+                            <ul>{order.items.map((item) => <li key={item.id}><span>{item.quantity} × {item.productName}</span><strong>{formatPrice(item.unitPriceCents * item.quantity)}</strong></li>)}</ul>
+                            {order.notes && <p className="order-notes">Note: {order.notes}</p>}
+                            <div className="order-card-bottom"><strong>{formatPrice(order.subtotalCents)}</strong><span className="payment-pending">Payment pending</span></div>
+                            {column.next && (
+                              <div className="order-actions">
+                                <Button
+                                  size="small"
+                                  className="advance-order"
+                                  disabled={busyOrderIds.has(order.id)}
+                                  onClick={() => void changeStatus(order, column.next!)}
+                                >
+                                  {column.next === "PREPARING" ? "Start preparing" : column.next === "DISPATCHED" ? "Mark dispatched" : "Mark delivered"} <ArrowRight size={15} />
+                                </Button>
+                                {["RECEIVED", "PREPARING"].includes(order.status) && (
+                                  <Button
+                                    size="small"
+                                    variant="quiet"
+                                    className="cancel-order"
+                                    disabled={busyOrderIds.has(order.id)}
+                                    onClick={() => void changeStatus(order, "CANCELLED")}
+                                  >
+                                    Cancel order
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </article>
+                        ))}
+                        {columnOrders.length === 0 && <div className="empty-column">No orders here yet.</div>}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
