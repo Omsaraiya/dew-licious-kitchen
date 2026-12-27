@@ -6,6 +6,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   try {
     const response = await fetch(`${API_URL}${path}`, {
       ...options,
+      credentials: "include",
       headers: { "Content-Type": "application/json", ...options.headers }
     });
     const contentType = response.headers.get("content-type") ?? "";
@@ -46,23 +47,24 @@ export const createOrder = (details: CheckoutDetails) =>
     body: JSON.stringify(details)
   });
 
-function adminHeaders(adminKey: string) {
-  return { "x-admin-key": adminKey };
-}
+export const adminLogin = (key: string) =>
+  request<{ authenticated: boolean }>("/admin/login", { method: "POST", body: JSON.stringify({ key }) });
+export const adminLogout = () =>
+  request<{ authenticated: boolean }>("/admin/logout", { method: "POST" });
+export const getAdminSession = () =>
+  request<{ authenticated: boolean }>("/admin/session");
 
-export const getAdminOrders = (key: string) =>
-  request<AdminOrder[]>("/admin/orders", { headers: adminHeaders(key) });
+export const getAdminOrders = () =>
+  request<AdminOrder[]>("/admin/orders");
 
-export const updateOrderStatus = (key: string, id: string, status: OrderStatus) =>
+export const updateOrderStatus = (id: string, status: OrderStatus) =>
   request<AdminOrder>(`/admin/orders/${id}/status`, {
     method: "PATCH",
-    headers: adminHeaders(key),
     body: JSON.stringify({ status })
   });
 
-export const updateAvailability = (key: string, id: string, isAvailable: boolean) =>
+export const updateAvailability = (id: string, isAvailable: boolean) =>
   request<Product>(`/admin/products/${id}/availability`, {
     method: "PATCH",
-    headers: adminHeaders(key),
     body: JSON.stringify({ isAvailable })
   });

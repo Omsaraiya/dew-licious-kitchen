@@ -57,12 +57,46 @@ test("admin routes reject unauthorized requests before accessing database record
   assert.deepEqual(await response.json(), { message: "Admin access required." });
 });
 
+test("admin login, session, and logout use an HttpOnly signed cookie", async () => {
+  const login = await fetch(`${baseUrl}/api/admin/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ key: process.env.ADMIN_API_KEY })
+  });
+  assert.equal(login.status, 200);
+  const setCookie = login.headers.get("set-cookie") ?? "";
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /SameSite=Lax/i);
+  const cookie = setCookie.split(";")[0];
+
+  const session = await fetch(`${baseUrl}/api/admin/session`, { headers: { cookie } });
+  assert.equal(session.status, 200);
+  assert.deepEqual(await session.json(), { authenticated: true });
+
+  const logout = await fetch(`${baseUrl}/api/admin/logout`, { method: "POST", headers: { cookie } });
+  assert.equal(logout.status, 200);
+  assert.match(logout.headers.get("set-cookie") ?? "", /Max-Age=0/i);
+});
+
+test("admin cookie rejects forged or missing sessions", async () => {
+  const response = await fetch(`${baseUrl}/api/admin/orders`, {
+    headers: { cookie: "dew_admin_session=forged.token" }
+  });
+  assert.equal(response.status, 401);
+});
+
 test("admin routes reject invalid order states without querying the database", async () => {
+  const login = await fetch(`${baseUrl}/api/admin/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ key: process.env.ADMIN_API_KEY })
+  });
+  const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
   const response = await fetch(`${baseUrl}/api/admin/orders/not-an-id/status`, {
     method: "PATCH",
     headers: {
       "content-type": "application/json",
-      "x-admin-key": process.env.ADMIN_API_KEY!
+      cookie
     },
     body: JSON.stringify({ status: "NOT_A_STATUS" })
   });
