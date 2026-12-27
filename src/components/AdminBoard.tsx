@@ -17,26 +17,30 @@ const columns: { status: OrderStatus; title: string; next?: OrderStatus }[] = [
 
 export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => void }) {
   const [authenticated, setAuthenticated] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [keyInput, setKeyInput] = useState("");
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState("");
   const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
   const [busyProductIds, setBusyProductIds] = useState<Set<string>>(() => new Set());
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
+    setDashboardError("");
     try {
       const [nextOrders, nextProducts] = await Promise.all([getAdminOrders(), getProducts()]);
       setOrders(nextOrders);
       setProducts(nextProducts);
     } catch (error) {
-      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't load the kitchen dashboard." });
-      setAuthenticated(false);
+      setOrders([]);
+      setProducts([]);
+      setDashboardError(error instanceof Error ? error.message : "Couldn't load the kitchen dashboard.");
     } finally {
       setLoading(false);
     }
-  }, [setToast]);
+  }, []);
 
   useEffect(() => {
     getAdminSession()
@@ -44,7 +48,11 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
         setAuthenticated(session.authenticated);
         if (session.authenticated) void loadDashboard();
       })
-      .catch(() => setAuthenticated(false));
+      .catch((error: unknown) => {
+        setAuthenticated(false);
+        setDashboardError(error instanceof Error ? error.message : "Couldn't check your admin session.");
+      })
+      .finally(() => setSessionLoading(false));
   }, [loadDashboard]);
 
   useEffect(() => {
@@ -53,7 +61,9 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
       void getAdminOrders()
         .then(setOrders)
         .catch((error: unknown) => {
-          setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't refresh orders." });
+          setOrders([]);
+          setProducts([]);
+          setDashboardError(error instanceof Error ? error.message : "Couldn't refresh orders.");
         });
     }, 30_000);
     return () => window.clearInterval(intervalId);
@@ -125,17 +135,28 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
           <div><p className="eyebrow">Behind the counter</p><h1>Kitchen dashboard</h1></div>
           <div className="live-status" role="status" aria-label="Orders refresh every 30 seconds"><span /><span className="live-label">Orders refresh every 30 sec</span></div>
         </div>
-        {!authenticated ? (
-          <form className="admin-login" onSubmit={(event) => void submitLogin(event)}>
-            <div className="login-icon"><ChefHat /></div>
-            <h2>Welcome to the kitchen</h2>
-            <p>Enter your admin key to view orders and update the menu.</p>
-            <label htmlFor="admin-key">Admin key</label>
-            <input id="admin-key" type="password" autoComplete="current-password" required value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
-            <Button type="submit" disabled={loading}>{loading ? "Checking..." : "Open dashboard"}</Button>
-          </form>
+        {sessionLoading ? (
+          <div className="admin-loading" role="status" aria-live="polite">Loading the kitchen dashboard...</div>
+        ) : !authenticated ? (
+          <>
+            {dashboardError && <div className="dashboard-error" role="alert"><span>{dashboardError}</span></div>}
+            <form className="admin-login" onSubmit={(event) => void submitLogin(event)}>
+              <div className="login-icon"><ChefHat /></div>
+              <h2>Welcome to the kitchen</h2>
+              <p>Enter your admin key to view orders and update the menu.</p>
+              <label htmlFor="admin-key">Admin key</label>
+              <input id="admin-key" type="password" autoComplete="current-password" required value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+              <Button type="submit" disabled={loading}>{loading ? "Checking..." : "Open dashboard"}</Button>
+            </form>
+          </>
         ) : (
           <>
+            {dashboardError && (
+              <div className="dashboard-error" role="alert">
+                <span>{dashboardError}</span>
+                <Button variant="secondary" size="small" onClick={() => void loadDashboard()} disabled={loading}>{loading ? "Retrying..." : "Retry"}</Button>
+              </div>
+            )}
             <section className="menu-stock">
               <div className="stock-heading"><div><h2>Menu availability</h2><p>Toggle dishes as they sell out or come back in.</p></div><span className="stock-count">{products.filter((item) => item.isAvailable).length} available</span></div>
               <div className="stock-list">
@@ -158,7 +179,12 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
             </section>
             <section className="orders-section">
               <div className="orders-heading"><div><h2>Order flow</h2><p>Keep every order moving with a tap.</p></div><span className="orders-total"><Clock3 size={15} /> {orders.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status)).length} active</span></div>
-              <div className="kanban">
+              {loading ? (
+                <div className="admin-loading" role="status">Loading dashboard data...</div>
+              ) : !dashboardError && orders.length === 0 ? (
+                <div className="dashboard-empty"><span>📋</span><h3>No orders yet</h3><p>New orders will appear here when they come in.</p></div>
+              ) : (
+                <div className="kanban">
                 {columns.map((column) => {
                   const columnOrders = orders.filter((order) => order.status === column.status);
                   return (
@@ -204,7 +230,8 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
                     </section>
                   );
                 })}
-              </div>
+                </div>
+              )}
             </section>
           </>
         )}
