@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import type { CartItem } from "../types";
 import { formatPrice } from "../utils/format";
+import { checkoutSchema } from "../../shared/checkout-validation";
 import { Button } from "./Button";
 
 export interface CheckoutForm {
@@ -45,9 +46,14 @@ export function CheckoutModal({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const phone = form.phone.trim();
-    if (!/^[+\d\s()-]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) {
-      setPhoneError("Enter a valid phone number with at least 7 digits.");
+    const parsed = checkoutSchema.safeParse({
+      ...form,
+      items: items.map((item) => ({ productId: item.product.id, quantity: item.quantity }))
+    });
+    if (!parsed.success) {
+      setPhoneError(parsed.error.issues.some((issue) => issue.path.includes("phone"))
+        ? "Enter a valid phone number with at least 7 digits."
+        : "");
       return;
     }
     setPhoneError("");

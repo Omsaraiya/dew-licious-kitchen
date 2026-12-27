@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, ChefHat, Clock3, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getAdminOrders, getProducts, updateAvailability, updateOrderStatus } from "../services/api";
+import { adminLogin, adminLogout, getAdminOrders, getAdminSession, getProducts, updateAvailability, updateOrderStatus } from "../services/api";
 import type { AdminOrder, OrderStatus, Product } from "../types";
 import { formatPrice, formatTime } from "../utils/format";
 import { Button } from "./Button";
@@ -16,51 +16,53 @@ const columns: { status: OrderStatus; title: string; next?: OrderStatus }[] = [
 ];
 
 export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => void }) {
-  const [key, setKey] = useState(() => sessionStorage.getItem("dew-admin-key") ?? "");
-  const [keyInput, setKeyInput] = useState(key);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
   const [busyProductIds, setBusyProductIds] = useState<Set<string>>(() => new Set());
 
-  const loadDashboard = useCallback(async (adminKey: string) => {
+  const loadDashboard = useCallback(async () => {
     setLoading(true);
     try {
-      const [nextOrders, nextProducts] = await Promise.all([getAdminOrders(adminKey), getProducts()]);
+      const [nextOrders, nextProducts] = await Promise.all([getAdminOrders(), getProducts()]);
       setOrders(nextOrders);
       setProducts(nextProducts);
-      sessionStorage.setItem("dew-admin-key", adminKey);
-      setKey(adminKey);
     } catch (error) {
       setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't load the kitchen dashboard." });
-      sessionStorage.removeItem("dew-admin-key");
-      setKey("");
+      setAuthenticated(false);
     } finally {
       setLoading(false);
     }
   }, [setToast]);
 
   useEffect(() => {
-    if (key) void loadDashboard(key);
-  }, [key, loadDashboard]);
+    getAdminSession()
+      .then((session) => {
+        setAuthenticated(session.authenticated);
+        if (session.authenticated) void loadDashboard();
+      })
+      .catch(() => setAuthenticated(false));
+  }, [loadDashboard]);
 
   useEffect(() => {
-    if (!key) return;
+    if (!authenticated) return;
     const intervalId = window.setInterval(() => {
-      void getAdminOrders(key)
+      void getAdminOrders()
         .then(setOrders)
         .catch((error: unknown) => {
           setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't refresh orders." });
         });
     }, 30_000);
     return () => window.clearInterval(intervalId);
-  }, [key, setToast]);
+  }, [authenticated, setToast]);
 
   async function changeStatus(order: AdminOrder, status: OrderStatus) {
     setBusyOrderIds((current) => new Set(current).add(order.id));
     try {
-      const updated = await updateOrderStatus(key, order.id, status);
+      const updated = await updateOrderStatus(order.id, status);
       setOrders((current) => current.map((item) => item.id === order.id ? { ...item, status: updated.status } : item));
       setToast({ type: "success", text: `Order for ${order.customerName} moved to ${status.toLowerCase()}.` });
     } catch (error) {
@@ -77,7 +79,7 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
   async function changeAvailability(product: Product) {
     setBusyProductIds((current) => new Set(current).add(product.id));
     try {
-      const updated = await updateAvailability(key, product.id, !product.isAvailable);
+      const updated = await updateAvailability(product.id, !product.isAvailable);
       setProducts((current) => current.map((item) => item.id === product.id ? { ...item, isAvailable: updated.isAvailable } : item));
       setToast({ type: "success", text: `${product.name} marked ${updated.isAvailable ? "in stock" : "sold out"}.` });
     } catch (error) {
@@ -91,10 +93,21 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
     }
   }
 
-  function signOut() {
-    sessionStorage.removeItem("dew-admin-key");
-    setKey("");
-    setKeyInput("");
+  async function signOut() {
+    try { await adminLogout(); } finally { setAuthenticated(false); setKeyInput(""); }
+  }
+
+  async function submitLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      await adminLogin(keyInput.trim());
+      setAuthenticated(true);
+      setKeyInput("");
+      await loadDashboard();
+    } catch (error) {
+      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't sign in." });
+    } finally { setLoading(false); }
   }
 
   return (
@@ -102,8 +115,8 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
       <header className="admin-header">
         <Link to="/" className="brand brand-dark"><span className="brand-mark">d.</span><span>Dew-licious <small>KITCHEN</small></span></Link>
         <div className="admin-header-actions">
-          {key && <Button variant="quiet" size="small" onClick={() => void loadDashboard(key)} disabled={loading}><RefreshCw size={15} /><span className="admin-action-label">Refresh</span></Button>}
-          {key && <Button variant="quiet" size="small" onClick={signOut}><LogOut size={15} /><span className="admin-action-label">Sign out</span></Button>}
+          {authenticated && <Button variant="quiet" size="small" onClick={() => void loadDashboard()} disabled={loading}><RefreshCw size={15} /><span className="admin-action-label">Refresh</span></Button>}
+          {authenticated && <Button variant="quiet" size="small" onClick={() => void signOut()}><LogOut size={15} /><span className="admin-action-label">Sign out</span></Button>}
           <span className="admin-badge"><ShieldCheck size={15} /> Kitchen admin</span>
         </div>
       </header>
@@ -112,8 +125,8 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
           <div><p className="eyebrow">Behind the counter</p><h1>Kitchen dashboard</h1></div>
           <div className="live-status" role="status" aria-label="Orders refresh every 30 seconds"><span /><span className="live-label">Orders refresh every 30 sec</span></div>
         </div>
-        {!key ? (
-          <form className="admin-login" onSubmit={(event) => { event.preventDefault(); setKey(keyInput.trim()); }}>
+        {!authenticated ? (
+          <form className="admin-login" onSubmit={(event) => void submitLogin(event)}>
             <div className="login-icon"><ChefHat /></div>
             <h2>Welcome to the kitchen</h2>
             <p>Enter your admin key to view orders and update the menu.</p>

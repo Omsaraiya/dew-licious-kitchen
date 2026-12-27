@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import cors from "cors";
@@ -49,10 +49,50 @@ function asyncHandler(
   };
 }
 
+const ADMIN_COOKIE = "dew_admin_session";
+
+function safeEqualText(supplied: string, expected: string) {
+  const suppliedBytes = Buffer.from(supplied);
+  const expectedBytes = Buffer.from(expected);
+  return suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
+}
+
+function sessionSigningKey() {
+  return createHmac("sha256", "dew-licious-admin-session").update(config.adminApiKey).digest();
+}
+
+function createAdminSessionCookie() {
+  const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+  const nonce = randomBytes(18).toString("base64url");
+  const payload = Buffer.from(`${expiresAt}.${nonce}`).toString("base64url");
+  const signature = createHmac("sha256", sessionSigningKey()).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifyAdminSessionCookie(token: string | undefined) {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payload, signature] = parts;
+  const expected = createHmac("sha256", sessionSigningKey()).update(payload).digest("base64url");
+  const supplied = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (supplied.length !== expectedBuffer.length || !timingSafeEqual(supplied, expectedBuffer)) return false;
+  try {
+    const [expiresAt] = Buffer.from(payload, "base64url").toString("utf8").split(".");
+    return Number(expiresAt) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function readCookie(req: Request, name: string) {
+  const cookie = (req.headers.cookie ?? "").split(";").map((item) => item.trim()).find((item) => item.startsWith(`${name}=`));
+  return cookie ? decodeURIComponent(cookie.slice(name.length + 1)) : undefined;
+}
+
 function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  const expected = Buffer.from(config.adminApiKey);
-  const supplied = Buffer.from(req.header("x-admin-key") ?? "");
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  if (!verifyAdminSessionCookie(readCookie(req, ADMIN_COOKIE))) {
     res.status(401).json({ message: "Admin access required." });
     return;
   }
@@ -121,10 +161,31 @@ export function createApp() {
       res.status(403).json({ message: "This origin is not allowed." });
       return;
     }
-    cors({ origin: origin ?? false })(req, res, next);
+    cors({ origin: origin ?? false, credentials: true })(req, res, next);
   });
   app.use(express.json({ limit: "32kb" }));
   app.use("/api", apiRateLimit);
+
+  app.post("/api/admin/login", adminRateLimit, asyncHandler(async (req, res) => {
+    const submitted = typeof req.body?.key === "string" ? req.body.key : "";
+    if (!safeEqualText(submitted, config.adminApiKey)) {
+      res.status(401).json({ message: "Invalid admin key." });
+      return;
+    }
+    const secure = config.environment === "production";
+    res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=${createAdminSessionCookie()}; Path=/api/admin; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}; Max-Age=28800`);
+    res.json({ authenticated: true });
+  }));
+
+  app.post("/api/admin/logout", adminRateLimit, (_req, res) => {
+    const secure = config.environment === "production";
+    res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=; Path=/api/admin; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}; Max-Age=0`);
+    res.json({ authenticated: false });
+  });
+
+  app.get("/api/admin/session", adminRateLimit, (req, res) => {
+    res.json({ authenticated: verifyAdminSessionCookie(readCookie(req, ADMIN_COOKIE)) });
+  });
 
   app.get("/api/health/live", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/health/ready", asyncHandler(async (_req, res) => {

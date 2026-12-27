@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Instagram, Leaf, MapPin, Sparkles } from "lucide-react";
 import { Link, Route, Routes } from "react-router-dom";
 import { AdminBoard } from "./components/AdminBoard";
@@ -22,6 +22,7 @@ function Storefront() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [loadError, setLoadError] = useState("");
   const [menuLoading, setMenuLoading] = useState(true);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     saveCart(cart);
@@ -34,10 +35,26 @@ function Storefront() {
       const [nextCategories, nextProducts] = await Promise.all([getCategories(), getProducts()]);
       setCategories(nextCategories);
       setProducts(nextProducts);
-      setCart((current) => current.map((item) => {
-        const currentProduct = nextProducts.find((product) => product.id === item.product.id);
-        return currentProduct ? { ...item, product: currentProduct } : item;
-      }));
+      setCart((current) => {
+        const byId = new Map<string, CartItem>();
+        let adjusted = false;
+        for (const item of current) {
+          const liveProduct = nextProducts.find((product) => product.id === item.product.id);
+          if (!liveProduct || !liveProduct.isAvailable) {
+            adjusted = true;
+            continue;
+          }
+          const existing = byId.get(item.product.id);
+          if (existing) {
+            adjusted = true;
+            byId.set(item.product.id, { ...existing, product: liveProduct, quantity: Math.min(99, existing.quantity + item.quantity) });
+          } else {
+            byId.set(item.product.id, { ...item, product: liveProduct });
+          }
+        }
+        if (adjusted) setToast({ type: "error", text: "Unavailable items were removed and duplicate cart entries were combined." });
+        return [...byId.values()];
+      });
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Couldn't load the menu.");
     } finally {
@@ -64,6 +81,8 @@ function Storefront() {
   }
 
   async function submitOrder(form: CheckoutForm) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const result = await createOrder({
@@ -77,6 +96,7 @@ function Storefront() {
     } catch (error) {
       setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't place your order." });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
