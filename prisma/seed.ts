@@ -3,68 +3,105 @@ import { prisma } from "../server/prisma.js";
 
 const menu = [
   {
-    category: "All-day brunch",
-    slug: "brunch",
+    category: "Brews",
+    slug: "brews",
     products: [
       {
-        name: "Garden goddess bowl",
-        description: "Herby greens, avocado, crispy chickpeas & lemon tahini.",
-        priceCents: 1290,
-        imageUrl: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
+        name: "Moka Latte",
+        description: "Café latte with rich chocolate and coffee.",
+        priceCents: 15000,
+        imageUrl: "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=900&q=85",
         isVegetarian: true
       },
       {
-        name: "Sunrise avocado toast",
-        description: "Sourdough, smashed avocado, chili flakes & a jammy egg.",
-        priceCents: 990,
-        imageUrl: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
-        isVegetarian: false
+        name: "Classic Cappuccino",
+        description: "Espresso finished with warm, foamed milk.",
+        priceCents: 14000,
+        imageUrl: "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=900&q=85",
+        isVegetarian: true
       }
     ]
   },
   {
-    category: "Feel-good bowls",
-    slug: "bowls",
+    category: "Refreshments",
+    slug: "refreshments",
     products: [
       {
-        name: "Rainbow crunch bowl",
-        description: "Brown rice, pickled veggies, edamame & sesame crunch.",
-        priceCents: 1150,
-        imageUrl: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=85",
+        name: "Iced Café Coffee",
+        description: "Chilled coffee served fresh over ice.",
+        priceCents: 13000,
+        imageUrl: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=85",
         isVegetarian: true
       },
       {
-        name: "Sticky sesame chicken",
-        description: "Ginger chicken, fluffy rice, greens & a sweet-savory glaze.",
-        priceCents: 1390,
-        imageUrl: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85",
-        isVegetarian: false
+        name: "Chocolate Cold Coffee",
+        description: "Creamy cold coffee with chocolate.",
+        priceCents: 16000,
+        imageUrl: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=85",
+        isVegetarian: true
       }
     ]
   },
   {
-    category: "Little treats",
-    slug: "treats",
+    category: "Café Bites",
+    slug: "cafe-bites",
     products: [
       {
-        name: "Berry cloud pancakes",
-        description: "Fluffy buttermilk stacks with berries & maple cream.",
-        priceCents: 890,
-        imageUrl: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=900&q=85",
+        name: "Café Chicken Sandwich",
+        description: "A hearty chicken sandwich for an everyday café craving.",
+        priceCents: 18000,
+        imageUrl: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85",
+        isVegetarian: false
+      },
+      {
+        name: "Crispy Fries",
+        description: "Golden, crisp café fries.",
+        priceCents: 12000,
+        imageUrl: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=900&q=85",
         isVegetarian: true
       },
       {
-        name: "Cocoa date brownie",
-        description: "Rich, fudgy and naturally sweetened with dates.",
-        priceCents: 490,
-        imageUrl: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=900&q=85",
-        isVegetarian: true
+        name: "Café Burger",
+        description: "A satisfying café-style burger.",
+        priceCents: 19000,
+        imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
+        isVegetarian: false
       }
     ]
   }
 ];
 
+const legacyCategorySlugs = ["brunch", "bowls", "treats"];
+const legacyCategoryNames = ["All-day brunch", "Feel-good bowls", "Little treats"];
+const legacyProductNames = [
+  "Berry cloud pancakes",
+  "Cocoa date brownie",
+  "Garden goddess bowl",
+  "Rainbow crunch bowl",
+  "Sticky sesame chicken",
+  "Sunrise avocado toast"
+];
+
 async function seed() {
+  await prisma.product.deleteMany({
+    where: {
+      orderItems: { none: {} },
+      OR: [
+        { name: { in: legacyProductNames } },
+        { category: { slug: { in: legacyCategorySlugs } } }
+      ]
+    }
+  });
+  await prisma.category.deleteMany({
+    where: {
+      products: { none: {} },
+      OR: [
+        { slug: { in: legacyCategorySlugs } },
+        { name: { in: legacyCategoryNames } }
+      ]
+    }
+  });
+
   for (const section of menu) {
     const category = await prisma.category.upsert({
       where: { slug: section.slug },

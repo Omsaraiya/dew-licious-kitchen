@@ -1,6 +1,10 @@
-# Dew-licious Kitchen
+# DEW-LICIOUS Café & Kitchen
 
-Dew-licious Kitchen is a responsive full-stack ordering application for a small restaurant. Customers can browse a live menu, build and edit a bag, and place an order. The private kitchen dashboard shows incoming orders and lets authorized staff update menu availability and order status.
+Dew-licious is a café and kitchen ordering application aligned with the public `@dew.licious_` Instagram profile: everyday café cravings, bites, brews and refreshments. Customers can browse the live menu, build and edit a bag, and place an order. The private kitchen dashboard shows incoming orders and lets authorized staff update menu availability and order status.
+
+The public Instagram profile shown in the audit was `@dew.licious_`, displayed "DEW-LICIOUS", and listed `+91 8180893727`. Exact menu pricing and availability should be confirmed against the business's current Instagram/menu board before production use; the seeded café items are a working portfolio/demo dataset.
+
+Database menu prices are stored as minor units (paise) and the storefront formats them in INR (₹). For example, `15000` paise is displayed as `₹150`.
 
 **Live demo:** [Add deployed URL here](https://example.com)
 

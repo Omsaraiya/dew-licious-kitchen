@@ -210,6 +210,7 @@ export function createApp() {
 
   app.get("/api/categories", asyncHandler(async (_req, res) => {
     const categories = await prisma.category.findMany({
+      where: { slug: { notIn: ["brunch", "bowls", "treats"] } },
       orderBy: { name: "asc" },
       include: { products: { orderBy: { name: "asc" } } }
     });
@@ -218,6 +219,7 @@ export function createApp() {
 
   app.get("/api/products", asyncHandler(async (_req, res) => {
     const products = await prisma.product.findMany({
+      where: { category: { slug: { notIn: ["brunch", "bowls", "treats"] } } },
       include: { category: true },
       orderBy: { name: "asc" }
     });
