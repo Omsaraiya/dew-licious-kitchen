@@ -171,7 +171,18 @@ function Storefront() {
         <div className="footer-links"><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram size={16} /> Instagram</a><a href="mailto:hello@dewlicious.example">hello@dewlicious.example</a><a href="tel:+15551234567">+1 (555) 123-4567</a><span><MapPin size={15} /> Made in your neighborhood</span></div>
         <small className="copyright">© {new Date().getFullYear()} Dew-licious Kitchen</small>
       </footer>
-      <CartBar items={cart} onCheckout={() => setCheckoutOpen(true)} />
+      <CartBar
+        items={cart}
+        onCheckout={() => setCheckoutOpen(true)}
+        onQuantityChange={(productId, quantity) => {
+          setCart((current) => quantity <= 0
+            ? current.filter((item) => item.product.id !== productId)
+            : current.map((item) => item.product.id === productId
+              ? { ...item, quantity: Math.min(99, quantity) }
+              : item));
+        }}
+        onRemove={(productId) => setCart((current) => current.filter((item) => item.product.id !== productId))}
+      />
       {checkoutOpen && <CheckoutModal items={cart} busy={submitting} onClose={() => setCheckoutOpen(false)} onSubmit={submitOrder} />}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
