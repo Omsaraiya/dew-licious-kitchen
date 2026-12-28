@@ -8,9 +8,11 @@ if (!databaseUrl) {
 
 const parsedDatabaseUrl = new URL(databaseUrl);
 const isLocalDatabase = ["localhost", "127.0.0.1", "::1"].includes(parsedDatabaseUrl.hostname);
-const sslRequested = ["true", "1", "require", "required", "verify-ca", "verify-full"].includes(
-  (parsedDatabaseUrl.searchParams.get("ssl") ?? parsedDatabaseUrl.searchParams.get("sslmode") ?? "").toLowerCase()
-);
+const sslRequested = [
+  parsedDatabaseUrl.searchParams.get("ssl"),
+  parsedDatabaseUrl.searchParams.get("sslmode"),
+  parsedDatabaseUrl.searchParams.get("sslaccept")
+].some((value) => ["true", "1", "require", "required", "verify-ca", "verify-full", "strict"].includes(value?.toLowerCase() ?? ""));
 
 if (isLocalDatabase && !parsedDatabaseUrl.searchParams.has("allowPublicKeyRetrieval")) {
   parsedDatabaseUrl.searchParams.set("allowPublicKeyRetrieval", "true");
