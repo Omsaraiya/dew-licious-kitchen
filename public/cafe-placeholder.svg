@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">DEW-LICIOUS café</title>
+  <desc id="desc">Branded placeholder for café bites, brews and refreshments</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef2e8"/>
+      <stop offset="1" stop-color="#d8c3a7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <circle cx="600" cy="335" r="170" fill="#fffefa" opacity=".92"/>
+  <path d="M500 275h180v180c0 55-40 95-90 95s-90-40-90-95V275Z" fill="#58745d"/>
+  <path d="M680 320h35c55 0 55 105 0 105h-35" fill="none" stroke="#58745d" stroke-width="28"/>
+  <ellipse cx="590" cy="275" rx="90" ry="28" fill="#3d684d"/>
+  <path d="M535 235c-35-38 42-48 10-90M600 235c-35-38 42-48 10-90M665 235c-35-38 42-48 10-90" fill="none" stroke="#fffefa" stroke-width="18" stroke-linecap="round"/>
+  <text x="600" y="650" text-anchor="middle" fill="#26352d" font-family="Georgia, serif" font-size="62" font-weight="700">DEW-LICIOUS</text>
+  <text x="600" y="704" text-anchor="middle" fill="#65705f" font-family="Arial, sans-serif" font-size="28" letter-spacing="8">BITES • BREWS • REFRESHMENTS</text>
+</svg>
