@@ -21,11 +21,16 @@ export function CheckoutModal({
   items: CartItem[];
   busy: boolean;
   onClose: () => void;
-  onSubmit: (form: CheckoutForm) => void;
+  onSubmit: (form: CheckoutForm) => void | Promise<void>;
 }) {
   const [form, setForm] = useState<CheckoutForm>({ customerName: "", phone: "", address: "", notes: "" });
   const [phoneError, setPhoneError] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
   const firstInput = useRef<HTMLInputElement>(null);
+  const busyRef = useRef(busy);
+  const onCloseRef = useRef(onClose);
+  busyRef.current = busy;
+  onCloseRef.current = onClose;
   const total = items.reduce((sum, item) => sum + item.product.priceCents * item.quantity, 0);
 
   useEffect(() => {
@@ -34,7 +39,7 @@ export function CheckoutModal({
     document.body.style.overflow = "hidden";
     firstInput.current?.focus();
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape" && !busyRef.current) onCloseRef.current();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -42,9 +47,9 @@ export function CheckoutModal({
       document.removeEventListener("keydown", handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [busy, onClose]);
+  }, []);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = checkoutSchema.safeParse({
       ...form,
@@ -57,7 +62,12 @@ export function CheckoutModal({
       return;
     }
     setPhoneError("");
-    onSubmit(form);
+    setSubmissionError("");
+    try {
+      await onSubmit(form);
+    } catch (error) {
+      setSubmissionError(error instanceof Error ? error.message : "Couldn't place your order.");
+    }
   }
 
   return (
@@ -78,6 +88,7 @@ export function CheckoutModal({
             ))}
           </div>
           <div className="checkout-total"><span>Subtotal</span><strong>{formatPrice(total)}</strong></div>
+          {submissionError && <div className="submission-error" role="alert">{submissionError}</div>}
           <Button type="submit" className="checkout-submit" disabled={busy}>{busy ? "Sending your order..." : "Place order"}</Button>
           <p className="payment-note">Payment is arranged with the kitchen after your order is confirmed.</p>
         </form>

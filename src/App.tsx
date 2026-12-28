@@ -94,7 +94,7 @@ function Storefront() {
       setToast({ type: "success", text: `${result.message} Order ${result.orderId.slice(-6).toUpperCase()}.` });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't place your order." });
+      throw error instanceof Error ? error : new Error("Couldn't place your order.");
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -139,7 +139,11 @@ function Storefront() {
             <p>Good food should feel like a little love note<br className="desktop-break" /> to yourself. Start with a favorite.</p>
           </div>
           <CategoryNav categories={categories} activeCategory={activeCategory} onSelect={setActiveCategory} />
-          {loadError ? (
+          {menuLoading ? (
+            <div className="menu-loading menu-loading-skeleton" aria-label="Loading menu" aria-busy="true">
+              {[0, 1, 2].map((item) => <div className="menu-skeleton-card" key={item}><span /><div /></div>)}
+            </div>
+          ) : loadError ? (
             <div className="menu-error"><span>🥣</span><h3>Our menu is taking a little breather.</h3><p>{loadError}</p><Button variant="secondary" onClick={() => void loadMenu()} disabled={menuLoading}>{menuLoading ? "Loading..." : "Try again"}</Button></div>
           ) : visibleProducts.length ? (
             <div className="product-grid">
@@ -153,7 +157,7 @@ function Storefront() {
               ))}
             </div>
           ) : (
-            <div className="menu-loading">{menuLoading ? "A fresh menu is on its way..." : "Nothing on this menu just yet."}</div>
+            <div className="menu-empty"><span>🍽️</span><h3>Nothing on this menu just yet.</h3><p>Please check back soon.</p></div>
           )}
         </section>
         <section className="closing-note">
@@ -167,8 +171,19 @@ function Storefront() {
         <div className="footer-links"><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram size={16} /> Instagram</a><a href="mailto:hello@dewlicious.example">hello@dewlicious.example</a><a href="tel:+15551234567">+1 (555) 123-4567</a><span><MapPin size={15} /> Made in your neighborhood</span></div>
         <small className="copyright">© {new Date().getFullYear()} Dew-licious Kitchen</small>
       </footer>
-      <CartBar items={cart} onCheckout={() => setCheckoutOpen(true)} />
-      {checkoutOpen && <CheckoutModal items={cart} busy={submitting} onClose={() => setCheckoutOpen(false)} onSubmit={(form) => void submitOrder(form)} />}
+      <CartBar
+        items={cart}
+        onCheckout={() => setCheckoutOpen(true)}
+        onQuantityChange={(productId, quantity) => {
+          setCart((current) => quantity <= 0
+            ? current.filter((item) => item.product.id !== productId)
+            : current.map((item) => item.product.id === productId
+              ? { ...item, quantity: Math.min(99, quantity) }
+              : item));
+        }}
+        onRemove={(productId) => setCart((current) => current.filter((item) => item.product.id !== productId))}
+      />
+      {checkoutOpen && <CheckoutModal items={cart} busy={submitting} onClose={() => setCheckoutOpen(false)} onSubmit={submitOrder} />}
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
     </div>
   );
