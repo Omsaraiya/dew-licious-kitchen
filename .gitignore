@@ -8,3 +8,6 @@ INTERVIEW_BUG_LOG.md
 *.log
 *.tsbuildinfo
 .DS_Store
+.vercel
+.env*
+!.env.example
