@@ -119,7 +119,7 @@ function Storefront() {
             <div className="hero-note"><span className="avatar-stack"><i>☕</i><i>🍔</i><i>🥤</i></span><span>Follow <strong>@dew.licious_</strong></span></div>
           </div>
           <div className="hero-art">
-            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=90" alt="Fresh café coffee" />
+            <img src="/cafe-placeholder.svg" alt="DEW-LICIOUS café bites, brews and refreshments" />
             <div className="image-sticker"><span>FRESHLY MADE</span><strong>with love</strong><span>✳ EVERY DAY ✳</span></div>
             <div className="hero-leaf"><Leaf size={24} /></div>
             <div className="hero-caption">Bites • brews • refreshments</div>

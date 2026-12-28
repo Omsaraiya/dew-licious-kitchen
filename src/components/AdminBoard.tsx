@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, ChefHat, Clock3, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, ChefHat, Clock3, LogOut, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { adminLogin, adminLogout, getAdminOrders, getAdminSession, getProducts, updateAvailability, updateOrderStatus } from "../services/api";
 import type { AdminOrder, OrderStatus, Product } from "../types";
@@ -25,6 +25,9 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
   const [dashboardError, setDashboardError] = useState("");
   const [busyOrderIds, setBusyOrderIds] = useState<Set<string>>(() => new Set());
   const [busyProductIds, setBusyProductIds] = useState<Set<string>>(() => new Set());
+  const [orderSearch, setOrderSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
+  const sessionCheckedRef = useRef(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -43,6 +46,8 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
   }, []);
 
   useEffect(() => {
+    if (sessionCheckedRef.current) return;
+    sessionCheckedRef.current = true;
     getAdminSession()
       .then((session) => {
         setAuthenticated(session.authenticated);
@@ -65,9 +70,21 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
           setProducts([]);
           setDashboardError(error instanceof Error ? error.message : "Couldn't refresh orders.");
         });
-    }, 30_000);
+    }, 60_000);
     return () => window.clearInterval(intervalId);
   }, [authenticated, setToast]);
+
+  const filteredOrders = useMemo(() => {
+    const query = orderSearch.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (statusFilter !== "ALL" && order.status !== statusFilter) return false;
+      if (!query) return true;
+      return order.id.toLowerCase().includes(query) ||
+        order.id.slice(-6).toLowerCase().includes(query) ||
+        order.customerName.toLowerCase().includes(query) ||
+        order.phone.toLowerCase().includes(query);
+    });
+  }, [orders, orderSearch, statusFilter]);
 
   async function changeStatus(order: AdminOrder, status: OrderStatus) {
     setBusyOrderIds((current) => new Set(current).add(order.id));
@@ -179,14 +196,28 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
             </section>
             <section className="orders-section">
               <div className="orders-heading"><div><h2>Order flow</h2><p>Keep every order moving with a tap.</p></div><span className="orders-total"><Clock3 size={15} /> {orders.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status)).length} active</span></div>
+              <div className="order-tools">
+                <label className="order-search">
+                  <Search size={15} />
+                  <input value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search by order ID, name or phone" />
+                </label>
+                <div className="status-filter" aria-label="Filter orders by status">
+                  {(["ALL", "RECEIVED", "PREPARING", "DISPATCHED", "DELIVERED", "CANCELLED"] as const).map((status) => (
+                    <button type="button" key={status} className={statusFilter === status ? "active" : ""} onClick={() => setStatusFilter(status)}>
+                      {status === "ALL" ? "All" : columns.find((column) => column.status === status)?.title ?? status.toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {loading ? (
                 <div className="admin-loading" role="status">Loading dashboard data...</div>
-              ) : !dashboardError && orders.length === 0 ? (
-                <div className="dashboard-empty"><span>📋</span><h3>No orders yet</h3><p>New orders will appear here when they come in.</p></div>
+              ) : !dashboardError && filteredOrders.length === 0 ? (
+                <div className="dashboard-empty"><span>📋</span><h3>{orderSearch || statusFilter !== "ALL" ? "No matching orders" : "No orders yet"}</h3><p>{orderSearch || statusFilter !== "ALL" ? "Try another search or status filter." : "New orders will appear here when they come in."}</p></div>
               ) : (
                 <div className="kanban">
                 {columns.map((column) => {
-                  const columnOrders = orders.filter((order) => order.status === column.status);
+                  const columnOrders = filteredOrders.filter((order) => order.status === column.status);
+                  if (statusFilter !== "ALL" && column.status !== statusFilter) return null;
                   return (
                     <section className="kanban-column" key={column.status}>
                       <div className="kanban-column-heading"><h3>{column.title}</h3><span>{columnOrders.length}</span></div>

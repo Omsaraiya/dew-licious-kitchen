@@ -33,7 +33,6 @@ export function CartBar({
     };
   }, [bagOpen]);
 
-  if (!quantity) return null;
   return (
     <>
       <div className="cart-bar">
@@ -41,7 +40,7 @@ export function CartBar({
           <span className="cart-icon"><ShoppingBag size={21} /></span>
           <div><strong>{quantity} {quantity === 1 ? "item" : "items"}</strong><span>{formatPrice(subtotal)} · View bag</span></div>
         </button>
-        <Button onClick={onCheckout}>Checkout <ArrowRight size={17} /></Button>
+        <Button onClick={onCheckout} disabled={quantity === 0}>Checkout <ArrowRight size={17} /></Button>
       </div>
       {bagOpen && (
         <div className="bag-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setBagOpen(false)}>
@@ -51,6 +50,7 @@ export function CartBar({
               <button className="bag-close" type="button" onClick={() => setBagOpen(false)} aria-label="Close bag"><X /></button>
             </header>
             <div className="bag-items">
+              {items.length === 0 && <div className="bag-empty"><ShoppingBag /><h3>Your bag is empty</h3><p>Add a café favourite whenever you’re ready.</p></div>}
               {items.map((item) => (
                 <article className="bag-item" key={item.product.id}>
                   <img src={item.product.imageUrl} alt="" />
@@ -71,7 +71,7 @@ export function CartBar({
             </div>
             <footer className="bag-footer">
               <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-              <Button onClick={() => { setBagOpen(false); onCheckout(); }}>Continue to checkout <ArrowRight size={17} /></Button>
+              <Button onClick={() => { setBagOpen(false); onCheckout(); }} disabled={quantity === 0}>Continue to checkout <ArrowRight size={17} /></Button>
             </footer>
           </section>
         </div>

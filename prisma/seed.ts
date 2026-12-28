@@ -10,14 +10,14 @@ const menu = [
         name: "Moka Latte",
         description: "Café latte with rich chocolate and coffee.",
         priceCents: 15000,
-        imageUrl: "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: true
       },
       {
         name: "Classic Cappuccino",
         description: "Espresso finished with warm, foamed milk.",
         priceCents: 14000,
-        imageUrl: "https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: true
       }
     ]
@@ -30,14 +30,14 @@ const menu = [
         name: "Iced Café Coffee",
         description: "Chilled coffee served fresh over ice.",
         priceCents: 13000,
-        imageUrl: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: true
       },
       {
         name: "Chocolate Cold Coffee",
         description: "Creamy cold coffee with chocolate.",
         priceCents: 16000,
-        imageUrl: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: true
       }
     ]
@@ -50,21 +50,21 @@ const menu = [
         name: "Café Chicken Sandwich",
         description: "A hearty chicken sandwich for an everyday café craving.",
         priceCents: 18000,
-        imageUrl: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: false
       },
       {
         name: "Crispy Fries",
         description: "Golden, crisp café fries.",
         priceCents: 12000,
-        imageUrl: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: true
       },
       {
         name: "Café Burger",
         description: "A satisfying café-style burger.",
         priceCents: 19000,
-        imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
+        imageUrl: "/cafe-placeholder.svg",
         isVegetarian: false
       }
     ]
