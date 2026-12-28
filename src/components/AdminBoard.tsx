@@ -123,7 +123,7 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
   return (
     <div className="admin-page">
       <header className="admin-header">
-        <Link to="/" className="brand brand-dark"><span className="brand-mark">d.</span><span>Dew-licious <small>KITCHEN</small></span></Link>
+        <Link to="/" className="brand brand-dark"><span className="brand-mark">d.</span><span>DEW-LICIOUS <small>CAFÉ & KITCHEN</small></span></Link>
         <div className="admin-header-actions">
           {authenticated && <Button variant="quiet" size="small" onClick={() => void loadDashboard()} disabled={loading}><RefreshCw size={15} /><span className="admin-action-label">Refresh</span></Button>}
           {authenticated && <Button variant="quiet" size="small" onClick={() => void signOut()}><LogOut size={15} /><span className="admin-action-label">Sign out</span></Button>}

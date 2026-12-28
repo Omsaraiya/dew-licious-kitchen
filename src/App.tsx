@@ -104,39 +104,39 @@ function Storefront() {
   return (
     <div className="storefront">
       <header className="site-header">
-        <Link to="/" className="brand"><span className="brand-mark">d.</span><span>Dew-licious <small>KITCHEN</small></span></Link>
-        <nav className="header-links" aria-label="Main navigation"><a href="#menu">Our menu</a><a href="#story">Our story</a><Link to="/admin">Kitchen login</Link></nav>
+        <Link to="/" className="brand"><span className="brand-mark">d.</span><span>DEW-LICIOUS <small>CAFÉ & KITCHEN</small></span></Link>
+        <nav className="header-links" aria-label="Main navigation"><a href="#menu">Menu</a><a href="#story">About</a><Link to="/admin">Kitchen login</Link></nav>
         <a className="header-order" href="#menu">Order now <ArrowDown size={15} /></a>
       </header>
 
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <div className="hero-kicker"><span className="kicker-sparkle"><Sparkles size={14} /></span> GOOD FOOD, GENTLE MOOD</div>
-            <h1>A little joy<br />in <span>every bite.</span></h1>
-            <p>Fresh, feel-good food made with a little sunshine and a lot of love. Your new happy place, delivered.</p>
-            <a href="#menu" className="hero-cta">Find your feel-good <span><ArrowDown size={17} /></span></a>
-            <div className="hero-note"><span className="avatar-stack"><i>🌱</i><i>🥑</i><i>🍓</i></span><span>Loved by <strong>2,000+</strong> happy eaters</span></div>
+            <div className="hero-kicker"><span className="kicker-sparkle"><Sparkles size={14} /></span> CAFÉ CRAVINGS, FRESHLY MADE</div>
+            <h1>Your everyday<br /><span>café craving.</span></h1>
+            <p>Bites, brews and refreshments made fresh and served with love. Choose your favourites and place an order from the menu.</p>
+            <a href="#menu" className="hero-cta">Explore the menu <span><ArrowDown size={17} /></span></a>
+            <div className="hero-note"><span className="avatar-stack"><i>☕</i><i>🍔</i><i>🥤</i></span><span>Follow <strong>@dew.licious_</strong></span></div>
           </div>
           <div className="hero-art">
-            <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=90" alt="Colorful fresh food bowl" />
-            <div className="image-sticker"><span>MADE FRESH</span><strong>with love</strong><span>✳ EVERY DAY ✳</span></div>
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=90" alt="Fresh café coffee" />
+            <div className="image-sticker"><span>FRESHLY MADE</span><strong>with love</strong><span>✳ EVERY DAY ✳</span></div>
             <div className="hero-leaf"><Leaf size={24} /></div>
-            <div className="hero-caption">Fresh picks, happy plates.</div>
+            <div className="hero-caption">Bites • brews • refreshments</div>
           </div>
           <span className="hero-decoration decor-one">✳</span><span className="hero-decoration decor-two">✽</span>
         </section>
 
         <section className="promise-strip" id="story">
-          <div><span className="promise-icon">🌿</span><span><strong>Fresh, always</strong><small>Little batches, every day</small></span></div>
-          <div><span className="promise-icon">💛</span><span><strong>Feel-good ingredients</strong><small>Thoughtful & full of flavor</small></span></div>
-          <div><span className="promise-icon">🛵</span><span><strong>At your doorstep</strong><small>Made with love, delivered</small></span></div>
+          <div><span className="promise-icon">☕</span><span><strong>Fresh brews</strong><small>Made for everyday cravings</small></span></div>
+          <div><span className="promise-icon">🍔</span><span><strong>Bites & snacks</strong><small>Quick café favourites</small></span></div>
+          <div><span className="promise-icon">🥤</span><span><strong>Refreshing sips</strong><small>Something for every mood</small></span></div>
         </section>
 
         <section className="menu-section" id="menu">
           <div className="section-heading">
-            <div><p className="eyebrow">The good stuff</p><h2>A menu to <span>make you smile.</span></h2></div>
-            <p>Good food should feel like a little love note<br className="desktop-break" /> to yourself. Start with a favorite.</p>
+            <div><p className="eyebrow">Fresh from the café</p><h2>Pick your <span>café favourite.</span></h2></div>
+            <p>Bites, brews and refreshments<br className="desktop-break" /> made freshly for you.</p>
           </div>
           <CategoryNav categories={categories} activeCategory={activeCategory} onSelect={setActiveCategory} />
           {menuLoading ? (
@@ -161,15 +161,15 @@ function Storefront() {
           )}
         </section>
         <section className="closing-note">
-          <span className="closing-doodle">✳</span><p>A good meal is a little reminder<br />to <em>take care of you.</em></p><span>Made fresh, just for you — Dew-licious Kitchen</span>
+          <span className="closing-doodle">✳</span><p>Your everyday craving,<br /><em>freshly served.</em></p><span>DEW-LICIOUS CAFÉ & KITCHEN</span>
         </section>
       </main>
 
       <footer className="site-footer">
-        <Link to="/" className="brand footer-brand"><span className="brand-mark">d.</span><span>Dew-licious <small>KITCHEN</small></span></Link>
-        <p>Fresh food, happy hearts. Made daily with a little extra love.</p>
-        <div className="footer-links"><a href="https://instagram.com" target="_blank" rel="noreferrer"><Instagram size={16} /> Instagram</a><a href="mailto:hello@dewlicious.example">hello@dewlicious.example</a><a href="tel:+15551234567">+1 (555) 123-4567</a><span><MapPin size={15} /> Made in your neighborhood</span></div>
-        <small className="copyright">© {new Date().getFullYear()} Dew-licious Kitchen</small>
+        <Link to="/" className="brand footer-brand"><span className="brand-mark">d.</span><span>DEW-LICIOUS <small>CAFÉ & KITCHEN</small></span></Link>
+        <p>Café cravings, freshly made and lovingly served.</p>
+        <div className="footer-links"><a href="https://www.instagram.com/dew.licious_/" target="_blank" rel="noreferrer"><Instagram size={16} /> @dew.licious_</a><a href="tel:+918180893727">+91 81808 93727</a><span><MapPin size={15} /> DEW-LICIOUS</span></div>
+        <small className="copyright">© {new Date().getFullYear()} DEW-LICIOUS</small>
       </footer>
       <CartBar
         items={cart}
