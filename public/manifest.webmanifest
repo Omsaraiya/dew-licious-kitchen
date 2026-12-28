@@ -1,0 +1,9 @@
+{
+  "name": "DEW-LICIOUS Café & Kitchen",
+  "short_name": "DEW-LICIOUS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffefa",
+  "theme_color": "#f8f6f0",
+  "icons": []
+}
