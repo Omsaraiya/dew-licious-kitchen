@@ -1,106 +1,141 @@
 # Dew-licious Kitchen
 
-Responsive ordering storefront and private kitchen dashboard. The repository is organized so UI, API/business rules, and database access can evolve independently.
+Dew-licious Kitchen is a responsive full-stack ordering application for a small restaurant. Customers can browse a live menu, build and edit a bag, and place an order. The private kitchen dashboard shows incoming orders and lets authorized staff update menu availability and order status.
 
-## Technology stack
+**Live demo:** [Add deployed URL here](https://example.com)
 
-| Layer | Technology | Responsibility |
-| --- | --- | --- |
-| Storefront | React 18, TypeScript, Vite | Accessible, responsive UI and client-side routes |
-| Styling | Tailwind CSS 3 + project CSS | Utility styling and responsive visual components |
-| API | Express 4, TypeScript | JSON endpoints, request validation, rate limits and serving the production build |
-| Validation | Zod 4 | Runtime environment and checkout validation |
-| Database access | Prisma 7 + MySQL adapter | Typed data access and transactions |
-| Database | MySQL 14+ | Menu, category, order, and order-item persistence |
-| Tests | Node.js test runner | Checkout rules, order transitions, API headers and request handling |
+## Overview
 
-The browser sends API calls to `/api`. During development Vite proxies these requests to Express; in production Express serves the built React app and API from the same origin. Checkout sends product IDs and quantities only. The API reads current prices from MySQL and calculates totals within a serializable transaction.
+The storefront and kitchen dashboard run as one application: Vite serves the React client during development, while Express serves the API and, in production, the built client.
 
-## Prerequisites
+### Customer features
+
+- Browse categories and available menu items
+- Add items to a persistent bag
+- Review quantities, update quantities, remove items, and check out
+- Submit delivery details with inline validation and error feedback
+- Use the storefront comfortably on mobile, including 375px-wide screens
+
+### Kitchen admin features
+
+- Sign in through a signed, HttpOnly, expiring session cookie
+- View orders and kitchen menu stock
+- Update item availability
+- Advance or cancel orders with server-enforced status transitions
+
+## Tech stack
+
+- **Frontend:** React 18, TypeScript, Vite
+- **Styling:** Tailwind CSS plus application CSS
+- **Backend:** Express, TypeScript
+- **Validation:** Zod shared by the checkout client and API
+- **Database:** MySQL 8.0+, Prisma
+- **Testing:** Node.js native test runner
+
+## Architecture highlights
+
+- The admin key is exchanged for a signed, expiring `HttpOnly` session cookie. Protected routes rely on that server-managed session rather than browser session storage.
+- Checkout uses shared Zod validation on the client and server.
+- Order totals are calculated from current database prices inside a Prisma transaction.
+- Product/quantity lines are normalized and duplicate lines are combined.
+- In production, Express serves `dist/` for the React application and keeps `/api` routes on the same origin.
+
+## Local setup
+
+### Prerequisites
 
 - Node.js 20.19+, 22.12+, or 24+
-- MySQL 14+
+- MySQL 8.0+
 
-## Local development
+### 1. Configure the environment
 
-1. Copy `.env.example` to `.env`.
-2. Set `DATABASE_URL` to a MySQL database and replace `ADMIN_API_KEY` with a unique random value of at least 32 characters. Keep `.env` private; it is ignored by Git.
-3. Install packages and generate Prisma Client:
+Copy `.env.example` to `.env`, then set:
 
-   ```sh
-   npm ci
-   npm run db:generate
-   ```
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | MySQL connection URL, for example `mysql://USER:PASSWORD@localhost:3306/dew_licious` |
+| `ADMIN_API_KEY` | Unique random admin secret of at least 32 characters |
+| `PORT` | API and production web server port; defaults to `3001` |
+| `VITE_API_URL` | Browser API base URL; keep `/api` for same-origin deployments |
+| `CORS_ORIGINS` | Optional comma-separated exact production origins |
+| `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops; defaults to `0` |
 
-4. Create/update the local database schema and insert the sample menu:
+Create a local database and application user with MySQL 8.0, then update `DATABASE_URL`. Keep `.env` private.
 
-   ```sh
-   npm run db:push
-   npm run db:seed
-   ```
-
-5. Start the frontend and API:
-
-   ```sh
-   npm run dev
-   ```
-
-   - Storefront: `http://localhost:5173`
-   - Kitchen dashboard: `http://localhost:5173/admin`
-   - API liveness: `http://localhost:3001/api/health/live`
-   - API/database readiness: `http://localhost:3001/api/health/ready`
-
-The admin key is sent to protected API endpoints in the `x-admin-key` header and stored in the browser's session storage for the current tab session. The dashboard refreshes order data every 30 seconds. The API allows valid forward status transitions and cancellation before dispatch.
-
-## Tests and build
+### 2. Install and initialize
 
 ```sh
-npm test
-npm run build
-npm audit
+npm ci
+npm run db:generate
+npm run db:push
+npm run db:seed
 ```
 
-`npm run build` regenerates Prisma Client, type-checks and builds the storefront, and compiles the API.
+### 3. Run locally
+
+```sh
+npm run dev
+```
+
+- Storefront: `http://localhost:5173`
+- Kitchen dashboard: `http://localhost:5173/admin`
+- API liveness: `http://localhost:3001/api/health/live` or `http://localhost:3001/api/health`
+- API/database readiness: `http://localhost:3001/api/health/ready` or `http://localhost:3001/api/ready`
+
+Vite proxies `/api` requests to the Express development server.
+
+## Testing and build
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+The build regenerates Prisma Client, type-checks the source, builds the React client, and compiles the server.
 
 ## Production deployment
 
-1. Use a managed MySQL database and set the environment variables below in your hosting provider's secret/configuration manager. Do not copy `.env` into a public image or commit it.
-2. Install and build with `npm ci` and `npm run build`.
-3. Apply checked-in migrations with `npm run db:migrate:deploy`.
-4. Optionally add starter data with `npm run db:seed`.
-5. Run `npm start`. The start script selects production mode, serves `dist/` and the API from one origin, and listens on `PORT`.
-6. Configure the platform health check to `GET /api/health/ready`. It returns 503 when MySQL is unavailable. `GET /api/health/live` checks only whether the process is responding.
-7. Terminate TLS at the hosting platform. If the app is behind a trusted reverse proxy, set `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops.
+1. Provision a managed MySQL 8.0+ database.
+2. Set production environment variables through the hosting platform's secret configuration.
+3. Install dependencies and build:
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | MySQL connection URL; never expose it to Vite/client code |
-| `ADMIN_API_KEY` | Yes | Unique random secret, at least 32 characters |
-| `PORT` | No | API/web server port; defaults to `3001` |
-| `NODE_ENV` | No | Production start command sets `production` automatically |
-| `VITE_API_URL` | No | Browser API base URL; keep `/api` for same-origin deployment |
-| `CORS_ORIGINS` | No | Comma-separated exact allowed origins only when cross-origin API access is required |
-| `TRUST_PROXY_HOPS` | No | Trusted reverse-proxy count; defaults to `0` |
+   ```sh
+   npm ci
+   npm run build
+   ```
 
-Rate limits use an in-memory store and are appropriate for a single server instance. Use a shared rate-limit store before deploying multiple API instances. The admin key is a small-team shared-secret gate, not individual staff identity management; add proper staff accounts/roles before exposing the dashboard to a larger organization.
+4. Apply migrations with `npm run db:migrate:deploy`.
+5. Start the application with `npm start`. `start.ts` selects production mode.
+6. Configure liveness at `/api/health` and database readiness at `/api/ready`. Readiness returns `503` when MySQL is unavailable.
+7. Set `TRUST_PROXY_HOPS` to the exact number of trusted reverse-proxy hops. In production the admin cookie is `Secure`; it is plain HTTP only in local development.
+8. Set `CORS_ORIGINS` to exact HTTPS origins only when the client or API is accessed cross-origin. Same-origin deployments should normally leave it empty.
+
+Reverse-proxy TLS termination and platform networking must be configured so Express receives the trusted forwarded protocol correctly. The app's proxy trust setting defaults to zero and should not be made broader than necessary.
+
+## Screenshots
+
+Add storefront, bag, checkout, and kitchen dashboard screenshots under `docs/screenshots/`.
+
+- `docs/screenshots/storefront-desktop.png`
+- `docs/screenshots/storefront-mobile.png`
+- `docs/screenshots/bag-mobile.png`
+- `docs/screenshots/checkout-mobile.png`
+- `docs/screenshots/admin-dashboard.png`
 
 ## Project layout
 
 ```text
-prisma/
-  migrations/            Versioned MySQL migrations
-  schema.prisma          Database models and enums
-  seed.ts                Idempotent sample menu seed
-server/
-  app.ts                 Express middleware, endpoints and production static serving
-  config.ts              Validated server environment
-  prisma.ts              Prisma/MySQL adapter
-  services/              Checkout validation and order-state rules
-src/
-  components/            Reusable buttons, cards, cart, checkout and admin UI
-  services/              Browser API client and local cart persistence
-  utils/                 Display formatting
-  App.tsx                Storefront, admin and not-found routes
+prisma/       Database models, migrations, and seed data
+server/       Express app, configuration, Prisma, and order services
+shared/       Validation shared across client and server
+src/          React storefront and kitchen dashboard
+docs/         Deployment and project documentation
 ```
 
-Checkout records orders with `PaymentStatus.PENDING`. No payment gateway or payment capture is configured, so connect and verify a payment provider before accepting online payments. Replace the sample contact details, menu imagery, currency/locale, and neighborhood copy with the real business information before launch.
+## Current operational notes
+
+- Rate limiting is process-local. A shared store should be used before running multiple application instances.
+- The admin key gate is appropriate for a small team. Larger deployments should use individual staff accounts and roles.
+- No payment provider is configured. Payment and fulfillment policies should be integrated and verified before accepting online payment.
+- Replace example contact details, menu imagery, currency/locale assumptions, and neighborhood copy before public launch.

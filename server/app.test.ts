@@ -29,6 +29,12 @@ test("liveness endpoint responds without requiring a database connection", async
   assert.deepEqual(await response.json(), { status: "ok" });
 });
 
+test("short liveness alias responds without requiring a database connection", async () => {
+  const response = await fetch(`${baseUrl}/api/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
+
 test("API responses include security headers and unknown routes return JSON 404", async () => {
   const response = await fetch(`${baseUrl}/api/not-a-route`);
   assert.equal(response.status, 404);

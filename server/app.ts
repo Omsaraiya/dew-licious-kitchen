@@ -188,7 +188,17 @@ export function createApp() {
   });
 
   app.get("/api/health/live", (_req, res) => res.json({ status: "ok" }));
+  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.get("/api/health/ready", asyncHandler(async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: "ready" });
+    } catch (error) {
+      console.error("Database readiness check failed:", error);
+      res.status(503).json({ status: "not_ready", message: "The database is temporarily unavailable." });
+    }
+  }));
+  app.get("/api/ready", asyncHandler(async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
       res.json({ status: "ready" });
