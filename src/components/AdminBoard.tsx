@@ -18,7 +18,8 @@ const columns: { status: OrderStatus; title: string; next?: OrderStatus }[] = [
 export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => void }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
-  const [keyInput, setKeyInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
@@ -121,16 +122,16 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
   }
 
   async function signOut() {
-    try { await adminLogout(); } finally { setAuthenticated(false); setKeyInput(""); }
+    try { await adminLogout(); } finally { setAuthenticated(false); setEmailInput(""); setPasswordInput(""); }
   }
 
   async function submitLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     try {
-      await adminLogin(keyInput.trim());
+      await adminLogin(emailInput.trim(), passwordInput);
       setAuthenticated(true);
-      setKeyInput("");
+      setPasswordInput("");
       await loadDashboard();
     } catch (error) {
       setToast({ type: "error", text: error instanceof Error ? error.message : "Couldn't sign in." });
@@ -160,9 +161,11 @@ export function AdminBoard({ setToast }: { setToast: (message: ToastMessage) => 
             <form className="admin-login" onSubmit={(event) => void submitLogin(event)}>
               <div className="login-icon"><ChefHat /></div>
               <h2>Welcome to the kitchen</h2>
-              <p>Enter your admin key to view orders and update the menu.</p>
-              <label htmlFor="admin-key">Admin key</label>
-              <input id="admin-key" type="password" autoComplete="current-password" required value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+              <p>Sign in with your authorized kitchen account.</p>
+              <label htmlFor="admin-email">Email</label>
+              <input id="admin-email" type="email" autoComplete="email" required value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
+              <label htmlFor="admin-password">Password</label>
+              <input id="admin-password" type="password" autoComplete="current-password" required value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} />
               <Button type="submit" disabled={loading}>{loading ? "Checking..." : "Open dashboard"}</Button>
             </form>
           </>
