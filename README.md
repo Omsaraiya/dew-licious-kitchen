@@ -101,15 +101,14 @@ The build regenerates Prisma Client, type-checks the source, builds the React cl
 3. Install dependencies and build:
 
    ```sh
-   npm ci
-   npm run build
+   npm ci --include=dev && npm run build && npm run db:migrate:deploy && npm run db:seed
    ```
 
-4. Apply migrations with `npm run db:migrate:deploy`.
-5. Start the application with `npm start`. `start.ts` selects production mode.
-6. Configure liveness at `/api/health` and database readiness at `/api/ready`. Readiness returns `503` when MySQL is unavailable.
-7. Set `TRUST_PROXY_HOPS` to the exact number of trusted reverse-proxy hops. In production the admin cookie is `Secure`; it is plain HTTP only in local development.
-8. Set `CORS_ORIGINS` to exact HTTPS origins only when the client or API is accessed cross-origin. Same-origin deployments should normally leave it empty.
+   This combined Build Command keeps required build tooling installed when `NODE_ENV=production`.
+4. Start the application with `npm start`. `start.ts` selects production mode.
+5. Configure liveness at `/api/health` and database readiness at `/api/ready`. Readiness returns `503` when MySQL is unavailable.
+6. Set `TRUST_PROXY_HOPS=1` on single reverse-proxy hosts such as Render. Set it to the exact number of trusted proxy hops on other platforms. In production the admin cookie is `Secure`; it is plain HTTP only in local development.
+7. Set `CORS_ORIGINS` to exact HTTPS origins only when the client or API is accessed cross-origin. Same-origin deployments should normally leave it empty.
 
 Reverse-proxy TLS termination and platform networking must be configured so Express receives the trusted forwarded protocol correctly. The app's proxy trust setting defaults to zero and should not be made broader than necessary.
 

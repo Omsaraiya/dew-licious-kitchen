@@ -277,7 +277,7 @@ export function createApp() {
         },
         include: { items: true }
       });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 
     res.status(201).json({ orderId: result.id, message: "Your order is in the kitchen!" });
   }));
