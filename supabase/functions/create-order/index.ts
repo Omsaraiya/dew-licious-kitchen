@@ -4,13 +4,23 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
+};
+
 Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   if (request.method !== "POST") {
-    return Response.json({ message: "Method not allowed." }, { status: 405 });
+    return Response.json({ message: "Method not allowed." }, { status: 405, headers: corsHeaders });
   }
 
   if (!supabaseUrl || !serviceRoleKey) {
-    return Response.json({ message: "Order service is not configured." }, { status: 500 });
+    return Response.json({ message: "Order service is not configured." }, { status: 500, headers: corsHeaders });
   }
 
   try {
@@ -22,7 +32,7 @@ Deno.serve(async (request) => {
     const notes = String(body.notes ?? "").trim();
 
     if (!customerName || !phone || !address || !Array.isArray(items) || items.length === 0) {
-      return Response.json({ message: "Please check your contact details and cart." }, { status: 400 });
+      return Response.json({ message: "Please check your contact details and cart." }, { status: 400, headers: corsHeaders });
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey);
@@ -34,13 +44,13 @@ Deno.serve(async (request) => {
 
     if (productsError) throw productsError;
     if (!products || products.length !== productIds.length) {
-      return Response.json({ message: "One or more items are no longer available." }, { status: 409 });
+      return Response.json({ message: "One or more items are no longer available." }, { status: 409, headers: corsHeaders });
     }
 
     const normalized = new Map<string, number>();
     for (const item of items) {
       if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
-        return Response.json({ message: "Please check item quantities." }, { status: 400 });
+        return Response.json({ message: "Please check item quantities." }, { status: 400, headers: corsHeaders });
       }
       normalized.set(item.productId, Math.min(99, (normalized.get(item.productId) ?? 0) + item.quantity));
     }
@@ -50,7 +60,7 @@ Deno.serve(async (request) => {
     for (const [productId, quantity] of normalized) {
       const product = productById.get(productId);
       if (!product || !product.is_available) {
-        return Response.json({ message: "One or more items are sold out." }, { status: 409 });
+        return Response.json({ message: "One or more items are sold out." }, { status: 409, headers: corsHeaders });
       }
       subtotalCents += product.price_cents * quantity;
     }
@@ -86,9 +96,9 @@ Deno.serve(async (request) => {
       throw itemsError;
     }
 
-    return Response.json({ orderId: order.id, message: "Your order is in the kitchen!" }, { status: 201 });
+    return Response.json({ orderId: order.id, message: "Your order is in the kitchen!" }, { status: 201, headers: corsHeaders });
   } catch (error) {
     console.error(error);
-    return Response.json({ message: "Couldn't place your order." }, { status: 500 });
+    return Response.json({ message: "Couldn't place your order." }, { status: 500, headers: corsHeaders });
   }
 });

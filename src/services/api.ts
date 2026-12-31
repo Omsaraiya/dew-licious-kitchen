@@ -38,6 +38,81 @@ export const getProducts = async () => {
   return (data ?? []).map(toProduct);
 };
 
+export interface ProductInput {
+  name: string;
+  description: string;
+  priceCents: number;
+  imageUrl: string;
+  isVegetarian: boolean;
+  isAvailable: boolean;
+  categoryId: string;
+}
+
+export const createCategory = async (name: string) => {
+  const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const { data, error } = await supabase
+    .from("categories")
+    .insert({ name: name.trim(), slug })
+    .select("id,name,slug")
+    .single();
+  if (error) throw error;
+  return toCategory(data);
+};
+
+export const createProduct = async (input: ProductInput) => {
+  const { data, error } = await supabase
+    .from("products")
+    .insert({
+      name: input.name,
+      description: input.description,
+      price_cents: input.priceCents,
+      image_url: input.imageUrl,
+      is_vegetarian: input.isVegetarian,
+      is_available: input.isAvailable,
+      category_id: input.categoryId
+    })
+    .select("*,category:categories(id,name,slug)")
+    .single();
+  if (error) throw error;
+  return toProduct(data);
+};
+
+export const updateProduct = async (id: string, input: ProductInput) => {
+  const { data, error } = await supabase
+    .from("products")
+    .update({
+      name: input.name,
+      description: input.description,
+      price_cents: input.priceCents,
+      image_url: input.imageUrl,
+      is_vegetarian: input.isVegetarian,
+      is_available: input.isAvailable,
+      category_id: input.categoryId
+    })
+    .eq("id", id)
+    .select("*,category:categories(id,name,slug)")
+    .single();
+  if (error) throw error;
+  return toProduct(data);
+};
+
+export const deleteProduct = async (id: string) => {
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) throw error;
+};
+
+export const uploadProductImage = async (file: File) => {
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from("cafe-images").upload(path, file, {
+    cacheControl: "3600",
+    upsert: false
+  });
+  if (error) throw error;
+  const { data } = supabase.storage.from("cafe-images").getPublicUrl(path);
+  return data.publicUrl;
+};
+
 export interface CheckoutDetails {
   customerName: string;
   phone: string;
